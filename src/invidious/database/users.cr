@@ -79,6 +79,53 @@ module Invidious::Database::Users
     PG_DB.exec(request, user.email)
   end
 
+  def set_in_progress_position(user : User, vid : String, position : Int32)
+    request = <<-SQL
+      UPDATE users
+      SET in_progress[$1] = $2
+      WHERE email = $3
+    SQL
+
+    PG_DB.exec(request, vid, position, user.email)
+  end
+
+  def remove_in_progress_position(user : User, vid : String)
+    request = <<-SQL
+      UPDATE users
+      SET in_progress = delete(in_progress, $1)
+      WHERE email = $2
+    SQL
+
+    PG_DB.exec(request, vid, user.email)
+  end
+
+  def get_in_progress(user : User) : Hash(String, Int32)
+    # TODO: It sure looks like a nested array (hstore_to_matrix()) should wok here
+    request = <<-SQL
+      SELECT  hstore_to_array(in_progress)
+      FROM users
+      WHERE email = $1
+    SQL
+    # TODO: as: Array(String|Int32) seems correct here, but explodes :/
+    resp = PG_DB.query_one(request, user.email, as: Array(String))
+    inp = Hash(String, Int32).new
+    # TODO: pair[1] should be nullable (although "we" know these are pairs), not sure why this compiles?
+    resp.each_slice(count: 2) do |pair|
+      inp[pair[0]] = pair[1].to_i32
+    end
+    return inp
+  end
+
+  def get_in_progress_position(user : User, vid : String) : Int32?
+    request = <<-SQL
+    SELECT in_progress -> $1
+    FROM users
+    where email = $2
+    SQL
+
+    return PG_DB.query_one?(request, vid, user.email, as: Int32)
+  end
+
   # -------------------
   #  Update (channels)
   # -------------------

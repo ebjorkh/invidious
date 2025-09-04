@@ -113,6 +113,61 @@ module Invidious::Routes::API::V1::Authenticated
     env.response.status_code = 204
   end
 
+  def self.store_in_progress_position(env)
+    user = env.get("user").as(User)
+
+    # TODO: Check config for server side position storage
+    # TODO: vId Validation (extract and share with watch history?)
+
+    id = env.params.url["id"]
+    pos = env.params.json["position"].try &.as(Int64)
+    if pos.nil?
+      return error_json(400, "Invalid timestamp.")
+    end
+
+    Invidious::Database::Users.set_in_progress_position(user, id, pos.to_i32)
+    env.response.status_code = 204
+  end
+
+  def self.clear_in_progress_position(env)
+    user = env.get("user").as(User)
+
+    # TODO: Check config for server side position storage
+
+    id = env.params.url["id"]
+    Invidious::Database::Users.remove_in_progress_position(user, id)
+    # TODO: Should it matter if there was something to delete?
+    env.response.status_code = 204
+  end
+
+  def self.clear_in_progress_positions(env)
+    env.response.content_type = "application/json"
+    user = env.get("user").as(User)
+
+    # TODO: Check config for server side position storage
+  end
+
+  def self.get_in_progress_positions(env)
+    user = env.get("user").as(User)
+
+    # Check config for server side position storage
+    positions = Invidious::Database::Users.get_in_progress(user)
+    env.response.status_code = 200
+    positions.to_json
+  end
+
+  def self.get_in_progress_position(env)
+    user = env.get("user").as(User)
+
+    # Check config for server side position storage
+
+    id = env.params.url["id"]
+    position = Invidious::Database::Users.get_in_progress_position(user, id) || 0
+    env.response.status_code = 200
+    resp = {"position": position}
+    resp.to_json
+  end
+
   def self.feed(env)
     env.response.content_type = "application/json"
 

@@ -286,6 +286,12 @@ module Invidious::Routing
       delete "/api/v1/auth/history/:id", {{namespace}}::Authenticated, :mark_unwatched
       delete "/api/v1/auth/history", {{namespace}}::Authenticated, :clear_history
 
+      get "/api/v1/auth/in_progress", {{namespace}}::Authenticated, :get_in_progress_positions
+      get "/api/v1/auth/in_progress/:id", {{namespace}}::Authenticated, :get_in_progress_position
+      post "/api/v1/auth/in_progress/:id", {{namespace}}::Authenticated, :store_in_progress_position
+      delete "/api/v1/auth/in_progress/:id", {{namespace}}::Authenticated, :clear_in_progress_position
+      delete "/api/v1/auth/in_progress", {{namespace}}::Authenticated, :clear_in_progress_positions
+      
       get "/api/v1/auth/feed", {{namespace}}::Authenticated, :feed
 
       get "/api/v1/auth/subscriptions", {{namespace}}::Authenticated, :get_subscriptions
