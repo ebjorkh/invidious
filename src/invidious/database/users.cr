@@ -118,12 +118,15 @@ module Invidious::Database::Users
 
   def get_in_progress_position(user : User, vid : String) : Int32?
     request = <<-SQL
-    SELECT in_progress -> $1
-    FROM users
-    where email = $2
+      SELECT in_progress -> $1
+      FROM users
+      WHERE email = $2
     SQL
 
-    return PG_DB.query_one?(request, vid, user.email, as: Int32)
+    pos = PG_DB.query_one?(request, vid, user.email, as: String)
+    if pos
+      pos.to_i32
+    end
   end
 
   # -------------------
