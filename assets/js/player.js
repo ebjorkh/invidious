@@ -357,9 +357,8 @@ if (video_data.premiere_timestamp && Math.round(new Date() / 1000) < video_data.
 if (video_data.params.save_player_pos) {
     const url = new URL(location);
     const hasTimeParam = url.searchParams.has('t');
-    const rememberedTime = get_video_time();
+    const rememberedTime = await get_video_time();
     let lastUpdated = 0;
-
     if(!hasTimeParam) {
       if (rememberedTime >= video_data.length_seconds - 20)
         set_seconds_after_start(0);
@@ -372,6 +371,7 @@ if (video_data.params.save_player_pos) {
         const time = Math.floor(raw);
 
         if(lastUpdated !== time && raw <= video_data.length_seconds - 15) {
+            // TODO: As this is now network bound, doing it every second _might_ be a bit much... (preferably called only when navigating away and on pause(?))
             save_video_time(time);
             lastUpdated = time;
         }
@@ -502,18 +502,37 @@ function set_seconds_after_start(delta) {
     player.currentTime(start + delta);
 }
 
-function save_video_time(seconds) {
-    const all_video_times = get_all_video_times();
-    all_video_times[video_data.id] = seconds;
-    helpers.storage.set(save_player_pos_key, all_video_times);
+async function save_video_time(seconds) {
+    // TODO: Check preferences and fallback to local storage.
+    // helpers.storage.set(save_player_pos_key, all_video_times);
+    fetch(
+        `/api/v1/auth/in_progress/${video_data.id}`,
+        {
+            method: 'post',
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+                position: seconds
+            })
+        }
+    )
 }
 
-function get_video_time() {
-    return get_all_video_times()[video_data.id] || 0;
+async function get_video_time() {
+
+    return (await get_all_video_times())[video_data.id] || 0;
 }
 
-function get_all_video_times() {
-    return helpers.storage.get(save_player_pos_key) || {};
+async function get_all_video_times() {
+    // TODO: Select local storage of serverside based on user and instance preferences?
+    // return helpers.storage.get(save_player_pos_key) || {};
+    return await fetch('/api/v1/auth/in_progress',
+        {
+            method: 'get',
+            credentials: 'include'
+        }
+    ).then(response => response.json())
 }
 
 function remove_all_video_times() {
